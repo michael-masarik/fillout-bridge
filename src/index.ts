@@ -1,4 +1,4 @@
-import { Fillout } from "@fillout/api";
+import { Fillout, FilloutFormMetadata } from "@fillout/api";
 import { Worker } from "@notionhq/workers";
 import { j } from "@notionhq/workers/schema-builder";
 
@@ -18,8 +18,20 @@ async function fetchForms() {
 async function findForm(name: string) {
   const forms = await fillout.getForms();
   const formId = forms.find((f) => f.name === name)?.formId;
+  if (!formId) {
+    return `No form with a title matching ${name}`;
+  }
   const formURL = `https://plumfieldlibrary.fillout.com/t/${formId}`;
   return formURL;
+}
+async function formsWithContext() {
+  const forms = await fillout.getForms();
+  const richFormData: FilloutFormMetadata[] = [];
+  for (const form of forms) {
+    const data = await fillout.getForm(form.formId);
+    richFormData.push(data);
+  }
+  return richFormData;
 }
 
 worker.tool("fetchForms", {
@@ -36,4 +48,11 @@ worker.tool("getFormLink", {
     name: j.string().describe("The name of the form to look for"),
   }),
   execute: ({ name }) => findForm(name),
+});
+
+worker.tool("fetchFormsWithContext", {
+  title: "Fetch Forms with Context",
+  description: "Fetches a list of forms with metadata about each form",
+  schema: j.object({}),
+  execute: () => formsWithContext(),
 });
