@@ -15,11 +15,25 @@ async function fetchForms() {
   return await fillout.getForms();
 }
 
-// Example agent tool that returns a greeting
-// Delete this when you're ready to start building your own tools.
+async function findForm(name: string) {
+  const forms = await fillout.getForms();
+  const formId = forms.find((f) => f.name === name)?.formId;
+  const formURL = `https://plumfieldlibrary.fillout.com/t/${formId}`;
+  return formURL;
+}
+
 worker.tool("fetchForms", {
   title: "Fetch Forms",
   description: "Fetches all forms from fillout",
   schema: j.object({}),
   execute: () => fetchForms(),
+});
+
+worker.tool("getFormLink", {
+  title: "Get Form Link",
+  description: "Gets a form's link based on its name",
+  schema: j.object({
+    name: j.string().describe("The name of the form to look for"),
+  }),
+  execute: ({ name }) => findForm(name),
 });
